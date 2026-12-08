@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>LAN-Chat</title>
+
+    <style>
+        :root {
+            color-scheme: light;
+            --peach: #f69a73;
+            --paper: #fff;
+            --field: #e9eff6;
+            --text: #34434c;
+            --muted: #56636d;
+            --detail: 20px;
+            font: 16px/1.45 Roboto, Arial, sans-serif;
+            color: var(--text);
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        h1, h2, p { margin: 0; }
+
+        body {
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            margin: 0;
+            padding: 24px calc(3 * var(--detail));
+            background: var(--peach);
+        }
+
+        .app {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: min(100%, 400px);
+            padding: 50px;
+            border-radius: 30px;
+            background: var(--paper);
+        }
+
+        .app::before, .app::after, .join-view::before, .chat::before {
+            content: "";
+            position: absolute;
+            height: var(--detail);
+            border-radius: 999px;
+            pointer-events: none;
+        }
+
+        .app::before, .app::after {
+            width: calc(2.5 * var(--detail));
+            background: var(--peach);
+        }
+
+        .app::before {
+            bottom: calc(3 * var(--detail));
+            left: calc(-1.5 * var(--detail));
+            box-shadow: 0 calc(-1 * var(--detail)) var(--paper),
+                        calc(.5 * var(--detail)) var(--detail) var(--paper);
+        }
+
+        .app::after {
+            top: calc(3 * var(--detail));
+            right: calc(-1.5 * var(--detail));
+            box-shadow: 0 calc(-1 * var(--detail)) var(--paper),
+                        calc(-.5 * var(--detail)) var(--detail) var(--paper);
+        }
+
+        .join-view::before, .chat::before {
+            bottom: calc(4 * var(--detail));
+            left: calc(-2.75 * var(--detail));
+            width: var(--detail);
+            background: var(--paper);
+        }
+
+        h1, h2 {
+            color: var(--muted);
+            font-size: 24px;
+            font-weight: 400;
+            line-height: 1.2;
+        }
+
+        .join-card, .chat, .conversation, .composer {
+            display: grid;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .join-card h2 { margin-bottom: 12px; }
+        .join-card button { margin-top: 20px; }
+
+        .join-card label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        input, button {
+            min-height: 44px;
+            border: 0;
+            border-radius: 20px;
+            font: inherit;
+        }
+
+        input {
+            width: 100%;
+            min-width: 0;
+            padding: 0 16px;
+            background: var(--field);
+            color: var(--text);
+        }
+
+        input::placeholder { color: var(--muted); }
+
+        button {
+            padding: 8px 14px;
+            background: var(--field);
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .primary {
+            width: 100%;
+            border-bottom: 4px solid #d87d56;
+            background: var(--peach);
+            color: #522d20;
+            font-weight: 600;
+        }
+
+        .primary:hover { background: #f7a783; }
+        button:disabled { opacity: .65; cursor: default; }
+        :focus-visible { outline: 2px solid #8e462c; outline-offset: 3px; }
+
+        .app:has(.join-view:not([hidden])) > .topbar { display: none; }
+        .app:has(.join-view:not([hidden])) > .notice { order: 1; }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px 8px;
+        }
+
+        #leave { margin-left: auto; font-size: .875rem; }
+
+        .connection {
+            order: 1;
+            width: 100%;
+            color: var(--muted);
+            font-size: .875rem;
+            overflow-wrap: anywhere;
+        }
+
+        .notice {
+            padding: 8px 12px;
+            border-radius: 12px;
+            background: var(--field);
+            overflow-wrap: anywhere;
+            font-size: .875rem;
+        }
+
+        .notice[data-error="true"] { background: #fff0e9; color: #8d3023; }
+
+        .people { font-size: .875rem; }
+        summary { cursor: pointer; }
+        .count { margin-left: 4px; color: var(--muted); }
+
+        .people ul {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 12px;
+            max-height: 4.5em;
+            margin: 4px 0 0;
+            padding: 0;
+            overflow: auto;
+            list-style: none;
+        }
+
+        .people .self { font-weight: 700; }
+
+        .log {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+            height: clamp(120px, 30vh, 220px);
+            height: clamp(120px, 30dvh, 220px);
+            padding: 12px;
+            overflow: auto;
+            overscroll-behavior: contain;
+            border-radius: 20px;
+            background: var(--field);
+            overflow-wrap: anywhere;
+        }
+
+        .empty { margin: auto; color: var(--muted); text-align: center; }
+
+        .bubble {
+            flex: 0 0 auto;
+            max-width: 90%;
+            padding: 8px 10px;
+            border-radius: 14px 14px 14px 4px;
+            background: var(--paper);
+        }
+
+        .bubble.own {
+            align-self: flex-end;
+            border-radius: 14px 14px 4px 14px;
+            background: #ffdbc9;
+        }
+
+        .bubble p { white-space: pre-wrap; }
+
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0 8px;
+            font-size: .8rem;
+        }
+
+        .meta time, .event { color: var(--muted); }
+        .event { align-self: center; text-align: center; font-size: .8rem; }
+        .composer .primary { margin-top: 10px; }
+
+        @media (max-width: 520px) {
+            :root { --detail: 12px; }
+            .app { padding: 30px clamp(22px, 6vw, 36px); }
+        }
+
+        @media (min-width: 700px) {
+            .app:has(#chat:not([hidden])) {
+                width: min(100%, 760px);
+                padding-block: 36px;
+            }
+
+            #chat .log {
+                height: clamp(220px, 42vh, 420px);
+                height: clamp(220px, 42dvh, 420px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="app">
+        <header class="topbar">
+            <h1>LAN-Chat</h1>
+            <span id="connection" class="connection" data-online="false" aria-live="polite">
+                <span id="connection-label">Getrennt</span>
+            </span>
+            <button id="leave" type="button" hidden>Verlassen</button>
+        </header>
+
+        <p id="status" class="notice" role="status" hidden></p>
+
+        <section id="join-view" class="join-view">
+            <form id="join" class="join-card">
+                <h2>Chat beitreten</h2>
+
+                <label for="nickname">Benutzername</label>
+                <input id="nickname" pattern="[A-Za-z0-9_]{3,16}" required
+                       minlength="3" maxlength="16" placeholder="Benutzername"
+                       autocomplete="nickname" autocapitalize="off">
+
+                <button id="join-button" class="primary" type="submit">Beitreten</button>
+            </form>
+        </section>
+
+        <section id="chat" class="chat" aria-label="Chat" hidden>
+            <aside class="people">
+                <details id="members" open>
+                    <summary>Online <span id="count" class="count" hidden></span></summary>
+                    <ul id="users" aria-label="Teilnehmer"></ul>
+                </details>
+            </aside>
+
+            <section class="conversation" aria-label="Unterhaltung">
+                <div id="log" class="log" role="log" aria-label="Nachrichten" tabindex="0">
+                    <p id="empty" class="empty">Noch keine Nachrichten</p>
+                </div>
+
+                <form id="send" class="composer">
+                    <input id="message" aria-label="Nachricht" placeholder="Nachricht schreiben…"
+                           autocomplete="off" enterkeyhint="send" required>
+                    <button id="send-button" class="primary" type="submit">Senden</button>
+                </form>
+            </section>
+        </section>
+    </main>
+
+    <script>
+        const byId = id => document.getElementById(id);
+        const joinView = byId("join-view");
+        const nickname = byId("nickname");
+        const joinButton = byId("join-button");
+        const sendButton = byId("send-button");
+        const leaveButton = byId("leave");
+        const chat = byId("chat");
+        const log = byId("log");
+        const empty = byId("empty");
+        const users = byId("users");
+        const count = byId("count");
+        const message = byId("message");
+        const statusLine = byId("status");
+        const connection = byId("connection");
+        const connectionLabel = byId("connection-label");
+
+        let session = null;
+        let currentName = "";
+
+        byId("members").open = !window.matchMedia("(max-width: 680px)").matches;
+
+        const endpoint = (path, id) => path + "?id=" + encodeURIComponent(id);
+
+        async function request(url, data) {
+            const options = data === undefined ? {} : { method: "POST", body: data };
+            const response = await fetch(url, options);
+            const text = await response.text();
+
+            if (!response.ok) {
+                throw new Error(text || "HTTP " + response.status);
+            }
+
+            return text;
+        }
+
+        function setSession(id, name = "") {
+            session = id;
+            currentName = name;
+            joinView.hidden = Boolean(id);
+            chat.hidden = !id;
+            leaveButton.hidden = !id;
+            connection.dataset.online = String(Boolean(id));
+            connectionLabel.textContent = id ? "Verbunden · " + name : "Getrennt";
+        }
+
+        function showNotice(text = "", isError = false) {
+            statusLine.textContent = text;
+            statusLine.hidden = !text;
+            statusLine.dataset.error = String(isError);
+        }
+
+        function showUsers(line) {
+            const names = line.slice(6).split(", ").filter(Boolean);
+            const rows = names.map(name => {
+                const row = document.createElement("li");
+                row.textContent = name;
+
+                if (name === currentName) {
+                    row.classList.add("self");
+                }
+
+                return row;
+            });
+
+            users.replaceChildren(...rows);
+            count.textContent = String(names.length);
+            count.hidden = false;
+        }
+
+        function showLine(line) {
+            if (line.startsWith("USERS ")) {
+                showUsers(line);
+                return;
+            }
+
+            if (!line) {
+                return;
+            }
+
+            empty.hidden = true;
+            const parts = /^\[(\d{2}:\d{2})\] ([A-Za-z0-9_]{3,16}): (.*)$/s.exec(line);
+
+            if (!parts) {
+                const row = document.createElement("p");
+                row.className = "event";
+                row.textContent = line;
+                log.append(row);
+                return;
+            }
+
+            const [, when, author, text] = parts;
+            const bubble = document.createElement("article");
+            bubble.className = author === currentName ? "bubble own" : "bubble";
+
+            const meta = document.createElement("div");
+            meta.className = "meta";
+
+            const name = document.createElement("strong");
+            name.textContent = author;
+
+            const time = document.createElement("time");
+            time.dateTime = when;
+            time.textContent = when;
+
+            meta.append(name, time);
+
+            const body = document.createElement("p");
+            body.textContent = text;
+
+            bubble.append(meta, body);
+            log.append(bubble);
+        }
+
+        function showBatch(text) {
+            const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 72;
+            text.split("\n").forEach(showLine);
+
+            if (atBottom) {
+                log.scrollTop = log.scrollHeight;
+            }
+        }
+
+        async function poll(id) {
+            try {
+                while (session === id) {
+                    const text = await request(endpoint("/messages", id));
+
+                    if (session === id) {
+                        showBatch(text);
+                    }
+                }
+            } catch (error) {
+                if (session === id) {
+                    navigator.sendBeacon(endpoint("/leave", id));
+                    setSession(null);
+                    showNotice(error.message, true);
+                }
+            }
+        }
+
+        byId("join").addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const name = nickname.value.trim();
+            joinButton.disabled = true;
+            showNotice();
+
+            try {
+                const id = await request("/join", name);
+                log.replaceChildren(empty);
+                empty.hidden = false;
+                users.replaceChildren();
+                count.hidden = true;
+                message.value = "";
+                setSession(id, name);
+                message.focus();
+                poll(id);
+            } catch (error) {
+                showNotice(error.message, true);
+            } finally {
+                joinButton.disabled = false;
+            }
+        });
+
+        byId("send").addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const id = session;
+            const text = message.value;
+
+            if (!id || !text.trim() || sendButton.disabled) {
+                return;
+            }
+
+            sendButton.disabled = true;
+            showNotice();
+
+            try {
+                await request(endpoint("/send", id), text);
+
+                if (session === id && message.value === text) {
+                    message.value = "";
+                }
+            } catch (error) {
+                if (session === id) {
+                    showNotice(error.message, true);
+                }
+            } finally {
+                sendButton.disabled = false;
+            }
+        });
+
+        leaveButton.addEventListener("click", async () => {
+            const id = session;
+
+            if (id === null) {
+                return;
+            }
+
+            leaveButton.disabled = true;
+            joinButton.disabled = true;
+
+            try {
+                await request(endpoint("/leave", id), "");
+                setSession(null);
+                showNotice("Du hast den Chat verlassen.");
+            } catch (error) {
+                showNotice(error.message, true);
+            } finally {
+                leaveButton.disabled = false;
+                joinButton.disabled = false;
+            }
+        });
+
+        window.addEventListener("pagehide", () => {
+            if (session !== null) {
+                navigator.sendBeacon(endpoint("/leave", session));
+                setSession(null);
+            }
+        });
+    </script>
+</body>
+</html>
