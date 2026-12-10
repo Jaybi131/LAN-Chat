@@ -3,24 +3,20 @@ package pack;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.plaf.basic.BasicButtonUI;
 
 import java.awt.*;
+import java.awt.datatransfer.StringSelection;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
-import java.io.IOException;
 import java.net.URI;
-import java.net.SocketException;
+import java.util.concurrent.ExecutionException;
 
-public class Launcher extends JFrame {
+public final class Launcher extends JFrame {
 
-    // ==============================
-    // Color palette
-    // ==============================
+    // Design
 
     private static final Color PEACH = Color.decode("#F69A73");
-    private static final Color PAPER = Color.WHITE;
     private static final Color FIELD = Color.decode("#E9EFF6");
     private static final Color TEXT = Color.decode("#34434C");
     private static final Color MUTED = Color.decode("#56636D");
@@ -29,427 +25,765 @@ public class Launcher extends JFrame {
     private static final Color HOVER = Color.decode("#F7A783");
     private static final Color ONLINE = Color.decode("#27864A");
 
-    // ==============================
-    // Server manager
-    // ==============================
-
     private final ServerManager manager = new ServerManager();
 
-    // ==============================
+
+    // Access modes
+
+    private enum AccessMode {
+
+        LAN("Local Network"),
+        PRIVATE("Private Internet"),
+        PUBLIC("Public Internet");
+
+        private final String title;
+
+        AccessMode(String title) {
+            this.title = title;
+        }
+
+        @Override
+        public String toString() {
+            return title;
+        }
+    }
+
+
     // Interface components
-    // ==============================
 
-    private final JLabel statusLabel =
-            label("● Offline", 13, MUTED);
+    private final JComboBox<AccessMode> modeBox =
+        new JComboBox<>(AccessMode.values());
 
-    private final JTextField httpPort =
-            new JTextField("8080");
+    private final JTextField httpPort = field("8080", true);
+    private final JTextField udpPort = field("1052", true);
+    private final JTextField emails = field("", true);
 
-    private final JTextField udpPort =
-            new JTextField("1052");
+    private final JTextField localAddress = field("—", false);
+    private final JTextField remoteAddress = field("—", false);
 
-    private final JLabel localAddress =
-            label("—", 14, TEXT);
+    private final JLabel serverStatus =
+        label("● Offline", 13, MUTED);
 
-    private final JLabel networkAddress =
-            label("—", 14, TEXT);
+    private final JLabel tunnelStatus =
+        label("● Offline", 13, MUTED);
+
+    private final JLabel remoteTitle =
+        label("NETWORK ADDRESS", 11, MUTED);
 
     private final JButton startButton =
-            new RoundedButton("Start Server", true);
+        new RoundedButton("Start Server", true);
 
     private final JButton openButton =
-            new RoundedButton("Open Chat", false);
+        new RoundedButton("Open Chat", false);
+
+    private final JButton copyButton =
+        new RoundedButton("Copy URL", false);
+
+    private final JPanel emailPanel =
+        tile("ALLOWED EMAILS (comma-separated)", emails);
+
+    private final JPanel tunnelRow =
+        statusRow("Cloudflare tunnel", tunnelStatus);
+
+    private boolean busy, closeRequested;
+
+    private final Timer timer = new Timer(1000, e -> {
+
+        if (!busy)
+            updateInterface();
+    });
 
 
-    // ==============================
     // Constructor
-    // ==============================
 
     public Launcher() {
 
         super("LAN Chat — Server Manager");
 
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+
         setResizable(false);
 
-        // Window background
 
-        JPanel background = new JPanel(new BorderLayout());
+        // Background
 
-        background.setBackground(PEACH);
-        background.setBorder(
-                new EmptyBorder(30, 30, 30, 30)
+        JPanel outer = new JPanel(new BorderLayout());
+
+        outer.setBackground(PEACH);
+
+        outer.setBorder(
+            new EmptyBorder(28, 28, 28, 28)
         );
 
-        // Main white card
 
-        RoundedPanel card = new RoundedPanel(PAPER, 30);
+        // White card
+
+        JPanel card = new RoundedPanel(Color.WHITE, 54);
+
+        card.setBorder(
+            new EmptyBorder(26, 26, 26, 26)
+        );
 
         card.setLayout(new GridBagLayout());
-        card.setBorder(
-                new EmptyBorder(28, 28, 28, 28)
+
+        outer.add(card);
+
+        setContentPane(outer);
+
+
+        // Layout
+
+        GridBagConstraints g = new GridBagConstraints();
+
+        g.gridx = 0;
+        g.gridy = 0;
+        g.weightx = 1;
+
+        g.fill = GridBagConstraints.HORIZONTAL;
+
+        g.insets = new Insets(0, 0, 10, 0);
+
+
+        // Title
+
+        JLabel title = label("LAN Chat", 27, TEXT);
+
+        title.setFont(
+            title.getFont().deriveFont(Font.BOLD)
         );
 
-        // Header
+        addRow(card, title, g);
 
-        JLabel title = label("LAN Chat", 28, TEXT);
+        addRow(
+            card,
+            label("NETWORK MESSENGER", 11, MUTED),
+            g
+        );
 
-        row(card, title, 0, 0);
+        addRow(card, modeBox, g);
 
-        row(card, label(
-                "LOCAL NETWORK MESSENGER",
-                11,
-                MUTED
-        ), 1, 3);
 
         // Server status
 
-        JPanel status = new JPanel(new BorderLayout());
-
-        status.setOpaque(false);
-
-        status.add(
-                label("Server status", 14, MUTED),
-                BorderLayout.WEST
+        addRow(
+            card,
+            statusRow("Server status", serverStatus),
+            g
         );
 
-        status.add(
-                statusLabel,
-                BorderLayout.EAST
-        );
+        addRow(card, tunnelRow, g);
 
-        row(card, status, 2, 24);
 
-        // Port settings
+        // Ports
 
         JPanel ports = new JPanel(
-                new GridLayout(1, 2, 12, 0)
+            new GridLayout(1, 2, 10, 0)
         );
 
         ports.setOpaque(false);
 
-        ports.add(portPanel("HTTP PORT", httpPort));
-        ports.add(portPanel("UDP PORT", udpPort));
+        ports.add(tile("HTTP PORT", httpPort));
 
-        row(card, ports, 3, 14);
+        ports.add(tile("UDP PORT", udpPort));
+
+        addRow(card, ports, g);
+
+
+        // Email addresses
+
+        addRow(card, emailPanel, g);
+
 
         // Network addresses
 
-        RoundedPanel addresses =
-                new RoundedPanel(FIELD, 20);
-
-        addresses.setLayout(
-                new GridLayout(4, 1, 0, 5)
-        );
+        JPanel addresses = new RoundedPanel(FIELD, 36);
 
         addresses.setBorder(
-                new EmptyBorder(14, 16, 14, 16)
+            new EmptyBorder(12, 14, 12, 14)
         );
 
-        addresses.add(
-                label("LOCAL ADDRESS", 11, MUTED)
+        addresses.setLayout(
+            new BoxLayout(addresses, BoxLayout.Y_AXIS)
         );
+
+        addresses.add(label("LOCAL ADDRESS", 11, MUTED));
 
         addresses.add(localAddress);
 
-        addresses.add(
-                label("NETWORK ADDRESS", 11, MUTED)
+        addresses.add(Box.createVerticalStrut(6));
+
+        addresses.add(remoteTitle);
+
+        addresses.add(remoteAddress);
+
+        addRow(card, addresses, g);
+
+        addRow(card, startButton, g);
+
+
+        // Action buttons
+
+        JPanel actions = new JPanel(
+            new GridLayout(1, 2, 10, 0)
         );
 
-        addresses.add(networkAddress);
+        actions.setOpaque(false);
 
-        row(card, addresses, 4, 14);
+        actions.add(openButton);
 
-        // Buttons
+        actions.add(copyButton);
 
-        row(card, startButton, 5, 22);
+        addRow(card, actions, g);
 
-        openButton.setEnabled(false);
-
-        row(card, openButton, 6, 10);
 
         // Footer
 
-        JPanel footer = new JPanel(new BorderLayout());
-
-        footer.setOpaque(false);
-
-        footer.add(
-                label("LAN Chat v1.0.0", 11, MUTED),
-                BorderLayout.WEST
+        addRow(
+            card,
+            statusRow(
+                "LAN Chat v2.1.0",
+                label("HTTP / UDP", 11, MUTED)
+            ),
+            g
         );
 
-        footer.add(
-                label("HTTP / UDP", 11, MUTED),
-                BorderLayout.EAST
-        );
 
-        row(card, footer, 7, 18);
+        // Event listeners
 
-        // Window size
+        modeBox.addActionListener(e -> {
 
-        Dimension size = card.getPreferredSize();
+            updateInterface();
 
-        card.setPreferredSize(new Dimension(
-                Math.max(360, size.width),
-                size.height
-        ));
+            pack();
+        });
 
-        background.add(card, BorderLayout.CENTER);
+        startButton.addActionListener(e -> {
 
-        setContentPane(background);
+            if (busy) return;
 
-        // Button actions
+            if (manager.isRunning())
+                stopServer();
+            else
+                startServer();
+        });
 
-        startButton.addActionListener(
-                e -> toggleServer()
-        );
+        openButton.addActionListener(e -> openChat());
 
-        openButton.addActionListener(
-                e -> openChat()
-        );
+        copyButton.addActionListener(e -> copyAddress());
 
-        // Stop servers when closing the window
+
+        // Window lifecycle
 
         addWindowListener(new WindowAdapter() {
 
             @Override
             public void windowClosing(WindowEvent e) {
-                manager.close();
+
+                closeRequested = true;
+
+                if (!busy)
+                    stopServer();
             }
         });
 
-        pack();
-        setLocationRelativeTo(null);
+        Runtime.getRuntime().addShutdownHook(
+            new Thread(manager::close)
+        );
 
         updateInterface();
+
+        pack();
+
+        setLocationRelativeTo(null);
+
+        timer.start();
     }
 
 
-    // ==============================
-    // Start and stop servers
-    // ==============================
+    // Selected access mode
 
-    private void toggleServer() {
+    private AccessMode selectedMode() {
+
+        return (AccessMode) modeBox.getSelectedItem();
+    }
+
+
+    // Start server
+
+    private void startServer() {
+
+        final int h, u;
 
         try {
 
-            if (manager.isRunning()) {
+            h = readPort(httpPort);
+            u = readPort(udpPort);
+
+        } catch (IllegalArgumentException e) {
+
+            showError(e);
+
+            return;
+        }
+
+        AccessMode access = selectedMode();
+
+        String recipients = access == AccessMode.PRIVATE
+
+            ? emails.getText().trim()
+
+            : null;
+
+
+        // Require email in private mode
+
+        if (access == AccessMode.PRIVATE
+                && recipients.isEmpty()) {
+
+            showError(
+                new IllegalArgumentException(
+                    "Enter at least one email."
+                )
+            );
+
+            return;
+        }
+
+
+        // Confirm public access
+
+        if (access == AccessMode.PUBLIC) {
+
+            int answer = JOptionPane.showConfirmDialog(
+
+                this,
+
+                "Anyone with the URL can read and send chat messages.\n"
+                    + "Start public test server without email authentication?",
+
+                "Public Internet",
+
+                JOptionPane.YES_NO_OPTION,
+
+                JOptionPane.WARNING_MESSAGE
+            );
+
+            if (answer != JOptionPane.YES_OPTION)
+                return;
+        }
+
+
+        // Select underlying server mode
+
+        ServerManager.Mode mode = access == AccessMode.LAN
+
+            ? ServerManager.Mode.LAN
+
+            : ServerManager.Mode.INTERNET;
+
+        busy = true;
+
+        updateInterface();
+
+
+        // Start server in background
+
+        new SwingWorker<Void, Void>() {
+
+            @Override
+            protected Void doInBackground()
+                throws Exception {
+
+                manager.start(h, u, mode, recipients);
+
+                return null;
+            }
+
+            @Override
+            protected void done() {
+
+                finishWork(this);
+            }
+
+        }.execute();
+    }
+
+
+    // Stop server
+
+    private void stopServer() {
+
+        busy = true;
+
+        updateInterface();
+
+        new SwingWorker<Void, Void>() {
+
+            @Override
+            protected Void doInBackground() {
 
                 manager.close();
 
-            } else {
-
-                int http = readPort(httpPort);
-                int udp = readPort(udpPort);
-
-                manager.start(http, udp);
+                return null;
             }
 
-        } catch (IOException | RuntimeException e) {
+            @Override
+            protected void done() {
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    e.getMessage(),
-                    "Server Error",
-                    JOptionPane.ERROR_MESSAGE
-            );
+                finishWork(this);
+            }
 
-        } finally {
-
-            updateInterface();
-        }
+        }.execute();
     }
 
 
-    // ==============================
-    // Port validation
-    // ==============================
+    // Finish background operation
 
-    private int readPort(JTextField field) {
-
-        int port;
+    private void finishWork(
+        SwingWorker<Void, Void> worker
+    ) {
 
         try {
 
-            port = Integer.parseInt(
-                    field.getText().trim()
-            );
+            worker.get();
 
-        } catch (NumberFormatException e) {
+        } catch (InterruptedException e) {
 
-            throw new IllegalArgumentException(
-                    "Please enter a valid port number."
-            );
+            Thread.currentThread().interrupt();
+
+            showError(e);
+
+        } catch (ExecutionException e) {
+
+            showError(e.getCause());
+
+        } finally {
+
+            busy = false;
         }
 
-        if (port < 1 || port > 65535) {
+        updateInterface();
 
-            throw new IllegalArgumentException(
-                    "Port must be between 1 and 65535."
-            );
+        if (closeRequested) {
+
+            if (manager.isRunning()) {
+
+                stopServer();
+
+            } else {
+
+                timer.stop();
+
+                dispose();
+            }
         }
-
-        return port;
     }
 
 
-    // ==============================
     // Update interface
-    // ==============================
 
     private void updateInterface() {
 
+        AccessMode access = selectedMode();
+
+        boolean internet = access != AccessMode.LAN;
+
+        emailPanel.setVisible(
+            access == AccessMode.PRIVATE
+        );
+
+        tunnelRow.setVisible(internet);
+
+        remoteTitle.setText(
+            internet ? "PUBLIC ADDRESS" : "NETWORK ADDRESS"
+        );
+
+
+        // Starting or stopping
+
+        if (busy) {
+
+            modeBox.setEnabled(false);
+
+            httpPort.setEnabled(false);
+
+            udpPort.setEnabled(false);
+
+            emails.setEnabled(false);
+
+            startButton.setEnabled(false);
+
+            openButton.setEnabled(false);
+
+            copyButton.setEnabled(false);
+
+            serverStatus.setText("● Working…");
+
+            serverStatus.setForeground(MUTED);
+
+            tunnelStatus.setText("● Working…");
+
+            tunnelStatus.setForeground(MUTED);
+
+            startButton.setText("Please wait…");
+
+            return;
+        }
+
+
+        // Server state
+
         boolean running = manager.isRunning();
 
-        // Server status
+        boolean tunnelRunning =
+            internet && manager.isTunnelRunning();
 
-        statusLabel.setText(
-                running ? "● Online" : "● Offline"
-        );
-
-        statusLabel.setForeground(
-                running ? ONLINE : MUTED
-        );
-
-        // Start / Stop button
-
-        startButton.setText(
-                running ? "Stop Server" : "Start Server"
-        );
-
-        // Disable port editing while running
+        modeBox.setEnabled(!running);
 
         httpPort.setEnabled(!running);
+
         udpPort.setEnabled(!running);
 
-        // Browser button
+        emails.setEnabled(!running);
 
-        openButton.setEnabled(running);
+        startButton.setEnabled(true);
 
-        // Local address
-
-        localAddress.setText(
-                manager.localAddress()
+        startButton.setText(
+            running ? "Stop Server" : "Start Server"
         );
 
-        // Network address
+        serverStatus.setText(
+            running ? "● Online" : "● Offline"
+        );
 
-        networkAddress.setToolTipText(null);
+        serverStatus.setForeground(
+            running ? ONLINE : MUTED
+        );
+
+
+        // Tunnel state
+
+        tunnelStatus.setText(
+
+            tunnelRunning
+
+                ? "● Started"
+
+                : running && internet
+
+                    ? "● Stopped"
+
+                    : "● Offline"
+        );
+
+        tunnelStatus.setForeground(
+            tunnelRunning ? ONLINE : MUTED
+        );
+
+
+        // Remote address
+
+        String remote = "";
+        String tooltip = null;
 
         if (running) {
 
-            try {
+            if (internet) {
 
-                var addresses = manager.networkAddresses();
+                remote = manager.publicAddress();
 
-                networkAddress.setText(
-                        addresses.isEmpty()
-                                ? "No LAN address found"
-                                : addresses.getFirst()
-                );
+            } else {
 
-                if (!addresses.isEmpty()) {
+                try {
 
-                    networkAddress.setToolTipText(
-                            String.join(", ", addresses)
-                    );
+                    var addresses =
+                        manager.networkAddresses();
+
+                    if (!addresses.isEmpty()) {
+
+                        remote = addresses.getFirst();
+
+                        tooltip =
+                            String.join(" | ", addresses);
+                    }
+
+                } catch (java.net.SocketException e) {
+
+                    tooltip = e.getMessage();
                 }
-
-            } catch (SocketException e) {
-
-                networkAddress.setText(
-                        "Network address unavailable"
-                );
             }
+        }
 
-        } else {
+        setAddress(
+            localAddress,
+            manager.localAddress()
+        );
 
-            networkAddress.setText("—");
+        setAddress(remoteAddress, remote);
+
+        remoteAddress.setToolTipText(
+            tooltip == null ? remote : tooltip
+        );
+
+        openButton.setEnabled(
+            running && (!internet || !remote.isEmpty())
+        );
+
+        copyButton.setEnabled(
+            !remote.isEmpty()
+        );
+    }
+
+
+    // Display address
+
+    private static void setAddress(
+        JTextField field,
+        String address
+    ) {
+
+        String value = address.isEmpty()
+            ? "—"
+            : address;
+
+        if (!value.equals(field.getText())) {
+
+            field.setText(value);
+
+            field.setCaretPosition(0);
         }
     }
 
 
-    // ==============================
-    // Open chat in browser
-    // ==============================
+    // Open chat
 
     private void openChat() {
 
-        if (!manager.isRunning()) {
-            return;
-        }
+        String address = selectedMode() == AccessMode.LAN
+
+            ? manager.localAddress()
+
+            : manager.publicAddress();
+
+        if (address.isEmpty()) return;
 
         try {
 
             if (!Desktop.isDesktopSupported()
-                    || !Desktop.getDesktop().isSupported(
-                            Desktop.Action.BROWSE
-                    )) {
+                || !Desktop.getDesktop()
+                    .isSupported(Desktop.Action.BROWSE))
 
-                throw new IOException(
-                        "Browser launch is not supported."
+                throw new IllegalStateException(
+                    "Browser opening unavailable. Use Copy URL."
                 );
-            }
 
             Desktop.getDesktop().browse(
-                    URI.create(manager.localAddress())
+                URI.create(address)
             );
 
-        } catch (IOException | RuntimeException e) {
+        } catch (Exception e) {
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    e.getMessage(),
-                    "Browser Error",
-                    JOptionPane.ERROR_MESSAGE
-            );
+            showError(e);
         }
     }
 
 
-    // ==============================
-    // Layout helper
-    // ==============================
+    // Copy address
 
-    private static void row(
-            JPanel parent,
-            Component component,
-            int y,
-            int top
-    ) {
+    private void copyAddress() {
 
-        GridBagConstraints c = new GridBagConstraints();
+        String address = remoteAddress.getText();
 
-        c.gridx = 0;
-        c.gridy = y;
-        c.weightx = 1;
+        if (address.equals("—")) return;
 
-        c.fill = GridBagConstraints.HORIZONTAL;
+        try {
 
-        c.insets = new Insets(top, 0, 0, 0);
+            Toolkit.getDefaultToolkit()
+                .getSystemClipboard()
+                .setContents(
+                    new StringSelection(address),
+                    null
+                );
 
-        parent.add(component, c);
+        } catch (RuntimeException e) {
+
+            showError(e);
+        }
     }
 
 
-    // ==============================
-    // Label helper
-    // ==============================
+    // Error handling
 
-    private static JLabel label(
-            String text,
-            int size,
-            Color color
+    private void showError(Throwable e) {
+
+        JOptionPane.showMessageDialog(
+
+            this,
+
+            e.getMessage() == null
+                ? e.toString()
+                : e.getMessage(),
+
+            "Server error",
+
+            JOptionPane.ERROR_MESSAGE
+        );
+    }
+
+
+    // Port validation
+
+    private static int readPort(JTextField field) {
+
+        try {
+
+            int port = Integer.parseInt(
+                field.getText().trim()
+            );
+
+            if (port >= 1 && port <= 65535)
+                return port;
+
+        } catch (NumberFormatException ignored) {
+        }
+
+        throw new IllegalArgumentException(
+            "Port must be between 1 and 65535."
+        );
+    }
+
+
+    // Layout helper
+
+    private static void addRow(
+        JPanel panel,
+        Component component,
+        GridBagConstraints g
     ) {
 
-        JLabel label = new JLabel(text);
+        panel.add(component, g);
 
-        label.setFont(new Font(
+        g.gridy++;
+    }
+
+
+    // Label
+
+    private static JLabel label(
+        String value,
+        int size,
+        Color color
+    ) {
+
+        JLabel label = new JLabel(value);
+
+        label.setFont(
+            new Font(
                 Font.SANS_SERIF,
                 Font.PLAIN,
                 size
-        ));
+            )
+        );
 
         label.setForeground(color);
 
@@ -457,55 +791,94 @@ public class Launcher extends JFrame {
     }
 
 
-    // ==============================
-    // Port input panel
-    // ==============================
+    // Text field
 
-    private static JPanel portPanel(
-            String name,
-            JTextField input
+    private static JTextField field(
+        String value,
+        boolean editable
     ) {
 
-        RoundedPanel panel =
-                new RoundedPanel(FIELD, 20);
+        JTextField f = new JTextField(value, 16);
 
-        panel.setLayout(new BorderLayout(0, 5));
+        f.setEditable(editable);
 
-        panel.setBorder(
-                new EmptyBorder(12, 16, 12, 16)
+        f.setOpaque(false);
+
+        f.setBorder(
+            new EmptyBorder(4, 0, 4, 0)
         );
 
-        input.setFont(new Font(
+        f.setFont(
+            new Font(
                 Font.SANS_SERIF,
-                Font.BOLD,
-                18
-        ));
-
-        input.setForeground(TEXT);
-        input.setCaretColor(TEXT);
-        input.setBackground(FIELD);
-        input.setDisabledTextColor(MUTED);
-
-        input.setBorder(
-                BorderFactory.createEmptyBorder()
+                Font.PLAIN,
+                14
+            )
         );
 
-        panel.add(
-                label(name, 11, MUTED),
-                BorderLayout.NORTH
+        f.setForeground(TEXT);
+
+        f.setMaximumSize(
+            new Dimension(Integer.MAX_VALUE, 32)
         );
 
-        panel.add(input, BorderLayout.CENTER);
-
-        return panel;
+        return f;
     }
 
 
-    // ==============================
-    // Custom rounded panel
-    // ==============================
+    // Rounded information tile
 
-    private static class RoundedPanel extends JPanel {
+    private static JPanel tile(
+        String title,
+        JTextField input
+    ) {
+
+        JPanel p = new RoundedPanel(FIELD, 36);
+
+        p.setBorder(
+            new EmptyBorder(10, 14, 10, 14)
+        );
+
+        p.setLayout(new BorderLayout());
+
+        p.add(
+            label(title, 11, MUTED),
+            BorderLayout.NORTH
+        );
+
+        p.add(input, BorderLayout.CENTER);
+
+        return p;
+    }
+
+
+    // Status row
+
+    private static JPanel statusRow(
+        String title,
+        JLabel value
+    ) {
+
+        JPanel p = new JPanel(
+            new BorderLayout(8, 0)
+        );
+
+        p.setOpaque(false);
+
+        p.add(
+            label(title, 13, MUTED),
+            BorderLayout.WEST
+        );
+
+        p.add(value, BorderLayout.EAST);
+
+        return p;
+    }
+
+
+    // Rounded panel
+
+    private static final class RoundedPanel extends JPanel {
 
         private final Color color;
         private final int radius;
@@ -513,6 +886,7 @@ public class Launcher extends JFrame {
         RoundedPanel(Color color, int radius) {
 
             this.color = color;
+
             this.radius = radius;
 
             setOpaque(false);
@@ -521,36 +895,33 @@ public class Launcher extends JFrame {
         @Override
         protected void paintComponent(Graphics g) {
 
-            Graphics2D g2 = (Graphics2D) g.create();
+            Graphics2D p = (Graphics2D) g.create();
 
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
+            p.setRenderingHint(
+                RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON
             );
 
-            g2.setColor(color);
+            p.setColor(color);
 
-            g2.fillRoundRect(
-                    0,
-                    0,
-                    getWidth(),
-                    getHeight(),
-                    radius * 2,
-                    radius * 2
+            p.fillRoundRect(
+                0, 0,
+                getWidth(),
+                getHeight(),
+                radius,
+                radius
             );
 
-            g2.dispose();
+            p.dispose();
 
             super.paintComponent(g);
         }
     }
 
 
-    // ==============================
-    // Custom rounded button
-    // ==============================
+    // Rounded button
 
-    private static class RoundedButton extends JButton {
+    private static final class RoundedButton extends JButton {
 
         private final boolean primary;
 
@@ -560,103 +931,94 @@ public class Launcher extends JFrame {
 
             this.primary = primary;
 
-            setUI(new BasicButtonUI());
+            setContentAreaFilled(false);
 
-            setFont(new Font(
+            setBorderPainted(false);
+
+            setOpaque(false);
+
+            setForeground(
+                primary ? BUTTON_TEXT : TEXT
+            );
+
+            setFont(
+                new Font(
                     Font.SANS_SERIF,
                     Font.BOLD,
                     14
-            ));
-
-            setForeground(
-                    primary ? BUTTON_TEXT : TEXT
+                )
             );
 
-            setOpaque(false);
-            setContentAreaFilled(false);
-            setBorderPainted(false);
-            setRolloverEnabled(true);
+            setPreferredSize(
+                new Dimension(150, 44)
+            );
 
-            setCursor(Cursor.getPredefinedCursor(
+            setCursor(
+                Cursor.getPredefinedCursor(
                     Cursor.HAND_CURSOR
-            ));
-
-            setPreferredSize(new Dimension(200, 46));
+                )
+            );
         }
 
         @Override
         protected void paintComponent(Graphics g) {
 
-            Graphics2D g2 = (Graphics2D) g.create();
+            Graphics2D p = (Graphics2D) g.create();
 
-            g2.setRenderingHint(
-                    RenderingHints.KEY_ANTIALIASING,
-                    RenderingHints.VALUE_ANTIALIAS_ON
+            p.setRenderingHint(
+                RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON
             );
 
-            int w = getWidth();
             int h = getHeight();
+            int w = getWidth();
 
-            int offset = primary ? 4 : 0;
+            if (primary && isEnabled()) {
 
-            // Bottom shadow
+                p.setColor(SHADOW);
 
-            if (primary) {
-
-                g2.setColor(SHADOW);
-
-                g2.fillRoundRect(
-                        0, 0, w, h, 40, 40
+                p.fillRoundRect(
+                    0, 0, w, h, 36, 36
                 );
             }
 
-            // Button background
+            p.setColor(
 
-            if (!isEnabled()) {
+                !isEnabled()
 
-                g2.setColor(FIELD);
+                    ? FIELD
 
-            } else if (primary) {
+                    : primary
 
-                g2.setColor(
-                        getModel().isRollover()
-                                ? HOVER
-                                : PEACH
-                );
+                        ? (getModel().isRollover()
+                            ? HOVER
+                            : PEACH)
 
-            } else {
-
-                g2.setColor(
-                        getModel().isRollover()
-                                ? FIELD.darker()
-                                : FIELD
-                );
-            }
-
-            g2.fillRoundRect(
-                    0,
-                    0,
-                    w,
-                    h - offset,
-                    40,
-                    40
+                        : FIELD
             );
 
-            g2.dispose();
+            p.fillRoundRect(
+                0,
+                0,
+                w,
+                primary && isEnabled() ? h - 4 : h,
+                36,
+                36
+            );
+
+            p.dispose();
 
             super.paintComponent(g);
         }
     }
 
 
-    // ==============================
-    // Application entry point
-    // ==============================
+    // Entry point
 
     public static void main(String[] args) {
 
         SwingUtilities.invokeLater(
-                () -> new Launcher().setVisible(true)
+            () -> new Launcher().setVisible(true)
         );
     }
 }

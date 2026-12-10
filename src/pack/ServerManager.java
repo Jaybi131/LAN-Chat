@@ -12,91 +12,137 @@ import java.util.List;
 
 public final class ServerManager implements AutoCloseable {
 
-    private Server1 udp;
-    private FirstHttpServer web;
-
-    // Server status
-
-    public boolean isRunning() {
-        return web != null;
+    public enum Mode {
+        LAN,
+        INTERNET
     }
 
-    // Start both servers
+    private Server1 udp;
+    private FirstHttpServer web;
+    private TunnelManager tunnel;
+    private Mode mode;
 
-    public void start(int httpPort, int udpPort)
-            throws IOException {
+    public synchronized void start(
+            int httpPort,
+            int udpPort,
+            Mode mode,
+            String email
+    ) throws IOException {
 
         if (isRunning()) {
             throw new IllegalStateException(
-                    "Server is already running."
+                "Server already running."
             );
         }
 
-        Server1 newUdp = new Server1(
-                new InetSocketAddress(udpPort)
-        );
+        if (mode == null
+                || httpPort < 1 || httpPort > 65535
+                || udpPort < 1 || udpPort > 65535) {
 
-        FirstHttpServer newWeb = null;
+            throw new IllegalArgumentException(
+                "Invalid server configuration."
+            );
+        }
 
         try {
 
-            newWeb = new FirstHttpServer(
-                    httpPort,
-                    new InetSocketAddress(
-                            "127.0.0.1",
-                            newUdp.port()
-                    )
+            udp = new Server1(
+                new InetSocketAddress(
+                    "127.0.0.1",
+                    udpPort
+                )
+            );
+
+            String bind = mode == Mode.LAN
+                ? "0.0.0.0"
+                : "127.0.0.1";
+
+            web = new FirstHttpServer(
+                httpPort,
+                new InetSocketAddress(
+                    "127.0.0.1",
+                    udp.port()
+                ),
+                bind
             );
 
             Thread.ofPlatform()
-                    .name("udp-chat")
-                    .start(newUdp);
+                .name("udp-chat")
+                .start(udp);
 
-            newWeb.start();
+            web.start();
 
-            udp = newUdp;
-            web = newWeb;
+            if (mode == Mode.INTERNET) {
+
+                tunnel = new TunnelManager();
+
+                tunnel.start(
+                    web.port(),
+                    email
+                );
+            }
+
+            this.mode = mode;
 
         } catch (IOException | RuntimeException e) {
 
             try {
-                if (newWeb != null) {
-                    newWeb.close();
-                }
-            } finally {
-                newUdp.close();
+                close();
+            } catch (RuntimeException cleanupError) {
+                e.addSuppressed(cleanupError);
             }
 
             throw e;
         }
     }
 
-    // Local browser address
 
-    public String localAddress() {
+    public synchronized boolean isRunning() {
+        return web != null;
+    }
 
-        if (!isRunning()) {
-            return "—";
-        }
 
-        return "http://127.0.0.1:"
+    public synchronized Mode mode() {
+        return mode;
+    }
+
+
+    public synchronized boolean isTunnelRunning() {
+
+        return tunnel != null
+            && tunnel.isRunning();
+    }
+
+
+    public synchronized String publicAddress() {
+
+        return tunnel == null
+            ? ""
+            : tunnel.publicAddress();
+    }
+
+
+    public synchronized String localAddress() {
+
+        return web == null
+            ? ""
+            : "http://127.0.0.1:"
                 + web.port() + "/";
     }
 
-    // Available network addresses
 
-    public List<String> networkAddresses()
+    public synchronized List<String> networkAddresses()
             throws SocketException {
 
         List<String> addresses = new ArrayList<>();
 
-        if (!isRunning()) {
+        if (web == null || mode != Mode.LAN) {
             return addresses;
         }
 
         for (NetworkInterface network :
                 Collections.list(
-                        NetworkInterface.getNetworkInterfaces()
+                    NetworkInterface.getNetworkInterfaces()
                 )) {
 
             if (!network.isUp() || network.isLoopback()) {
@@ -105,7 +151,7 @@ public final class ServerManager implements AutoCloseable {
 
             for (var address :
                     Collections.list(
-                            network.getInetAddresses()
+                        network.getInetAddresses()
                     )) {
 
                 if (address instanceof Inet4Address
@@ -113,11 +159,11 @@ public final class ServerManager implements AutoCloseable {
                         && !address.isLoopbackAddress()) {
 
                     addresses.add(
-                            "http://"
-                            + address.getHostAddress()
-                            + ":"
-                            + web.port()
-                            + "/"
+                        "http://"
+                        + address.getHostAddress()
+                        + ":"
+                        + web.port()
+                        + "/"
                     );
                 }
             }
@@ -126,25 +172,42 @@ public final class ServerManager implements AutoCloseable {
         return addresses;
     }
 
-    // Stop both servers
 
     @Override
-    public void close() {
+    public synchronized void close() {
 
         try {
 
-            if (web != null) {
-                web.close();
+            if (tunnel != null) {
+                tunnel.close();
             }
 
         } finally {
 
-            if (udp != null) {
-                udp.close();
-            }
+            tunnel = null;
 
-            web = null;
-            udp = null;
+            try {
+
+                if (web != null) {
+                    web.close();
+                }
+
+            } finally {
+
+                web = null;
+
+                try {
+
+                    if (udp != null) {
+                        udp.close();
+                    }
+
+                } finally {
+
+                    udp = null;
+                    mode = null;
+                }
+            }
         }
     }
 }

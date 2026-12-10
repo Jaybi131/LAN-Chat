@@ -1,11 +1,19 @@
+
 <!doctype html>
 <html lang="de">
 <head>
+
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1,
+                   viewport-fit=cover">
+
     <title>LAN-Chat</title>
 
     <style>
+
         :root {
             color-scheme: light;
             --peach: #f69a73;
@@ -19,7 +27,9 @@
         }
 
         * { box-sizing: border-box; }
+
         [hidden] { display: none !important; }
+
         h1, h2, p { margin: 0; }
 
         body {
@@ -43,7 +53,10 @@
             background: var(--paper);
         }
 
-        .app::before, .app::after, .join-view::before, .chat::before {
+        .app::before,
+        .app::after,
+        .join-view::before,
+        .chat::before {
             content: "";
             position: absolute;
             height: var(--detail);
@@ -59,15 +72,17 @@
         .app::before {
             bottom: calc(3 * var(--detail));
             left: calc(-1.5 * var(--detail));
-            box-shadow: 0 calc(-1 * var(--detail)) var(--paper),
-                        calc(.5 * var(--detail)) var(--detail) var(--paper);
+            box-shadow:
+                0 calc(-1 * var(--detail)) var(--paper),
+                calc(.5 * var(--detail)) var(--detail) var(--paper);
         }
 
         .app::after {
             top: calc(3 * var(--detail));
             right: calc(-1.5 * var(--detail));
-            box-shadow: 0 calc(-1 * var(--detail)) var(--paper),
-                        calc(-.5 * var(--detail)) var(--detail) var(--paper);
+            box-shadow:
+                0 calc(-1 * var(--detail)) var(--paper),
+                calc(-.5 * var(--detail)) var(--detail) var(--paper);
         }
 
         .join-view::before, .chat::before {
@@ -90,8 +105,13 @@
             min-width: 0;
         }
 
-        .join-card h2 { margin-bottom: 12px; }
-        .join-card button { margin-top: 20px; }
+        .join-card h2 {
+            margin-bottom: 12px;
+        }
+
+        .join-card button {
+            margin-top: 20px;
+        }
 
         .join-card label {
             position: absolute;
@@ -117,7 +137,9 @@
             color: var(--text);
         }
 
-        input::placeholder { color: var(--muted); }
+        input::placeholder {
+            color: var(--muted);
+        }
 
         button {
             padding: 8px 14px;
@@ -134,12 +156,27 @@
             font-weight: 600;
         }
 
-        .primary:hover { background: #f7a783; }
-        button:disabled { opacity: .65; cursor: default; }
-        :focus-visible { outline: 2px solid #8e462c; outline-offset: 3px; }
+        .primary:hover {
+            background: #f7a783;
+        }
 
-        .app:has(.join-view:not([hidden])) > .topbar { display: none; }
-        .app:has(.join-view:not([hidden])) > .notice { order: 1; }
+        button:disabled {
+            opacity: .65;
+            cursor: default;
+        }
+
+        :focus-visible {
+            outline: 2px solid #8e462c;
+            outline-offset: 3px;
+        }
+
+        .app:has(.join-view:not([hidden])) > .topbar {
+            display: none;
+        }
+
+        .app:has(.join-view:not([hidden])) > .notice {
+            order: 1;
+        }
 
         .topbar {
             display: flex;
@@ -148,7 +185,10 @@
             gap: 4px 8px;
         }
 
-        #leave { margin-left: auto; font-size: .875rem; }
+        #leave {
+            margin-left: auto;
+            font-size: .875rem;
+        }
 
         .connection {
             order: 1;
@@ -166,11 +206,23 @@
             font-size: .875rem;
         }
 
-        .notice[data-error="true"] { background: #fff0e9; color: #8d3023; }
+        .notice[data-error="true"] {
+            background: #fff0e9;
+            color: #8d3023;
+        }
 
-        .people { font-size: .875rem; }
-        summary { cursor: pointer; }
-        .count { margin-left: 4px; color: var(--muted); }
+        .people {
+            font-size: .875rem;
+        }
+
+        summary {
+            cursor: pointer;
+        }
+
+        .count {
+            margin-left: 4px;
+            color: var(--muted);
+        }
 
         .people ul {
             display: flex;
@@ -183,7 +235,9 @@
             list-style: none;
         }
 
-        .people .self { font-weight: 700; }
+        .people .self {
+            font-weight: 700;
+        }
 
         .log {
             display: flex;
@@ -200,7 +254,11 @@
             overflow-wrap: anywhere;
         }
 
-        .empty { margin: auto; color: var(--muted); text-align: center; }
+        .empty {
+            margin: auto;
+            color: var(--muted);
+            text-align: center;
+        }
 
         .bubble {
             flex: 0 0 auto;
@@ -216,7 +274,9 @@
             background: #ffdbc9;
         }
 
-        .bubble p { white-space: pre-wrap; }
+        .bubble p {
+            white-space: pre-wrap;
+        }
 
         .meta {
             display: flex;
@@ -226,16 +286,33 @@
             font-size: .8rem;
         }
 
-        .meta time, .event { color: var(--muted); }
-        .event { align-self: center; text-align: center; font-size: .8rem; }
-        .composer .primary { margin-top: 10px; }
+        .meta time, .event {
+            color: var(--muted);
+        }
+
+        .event {
+            align-self: center;
+            text-align: center;
+            font-size: .8rem;
+        }
+
+        .composer .primary {
+            margin-top: 10px;
+        }
 
         @media (max-width: 520px) {
-            :root { --detail: 12px; }
-            .app { padding: 30px clamp(22px, 6vw, 36px); }
+
+            :root {
+                --detail: 12px;
+            }
+
+            .app {
+                padding: 30px clamp(22px, 6vw, 36px);
+            }
         }
 
         @media (min-width: 700px) {
+
             .app:has(#chat:not([hidden])) {
                 width: min(100%, 760px);
                 padding-block: 36px;
@@ -246,57 +323,165 @@
                 height: clamp(220px, 42dvh, 420px);
             }
         }
+
     </style>
 </head>
+
 <body>
+
     <main class="app">
+
         <header class="topbar">
+
             <h1>LAN-Chat</h1>
-            <span id="connection" class="connection" data-online="false" aria-live="polite">
-                <span id="connection-label">Getrennt</span>
+
+            <span id="connection"
+                  class="connection"
+                  data-online="false"
+                  aria-live="polite">
+
+                <span id="connection-label">
+                    Getrennt
+                </span>
+
             </span>
-            <button id="leave" type="button" hidden>Verlassen</button>
+
+            <button id="leave"
+                    type="button"
+                    hidden>
+
+                Verlassen
+
+            </button>
+
         </header>
 
-        <p id="status" class="notice" role="status" hidden></p>
 
-        <section id="join-view" class="join-view">
-            <form id="join" class="join-card">
+        <p id="status"
+           class="notice"
+           role="status"
+           hidden>
+        </p>
+
+
+        <!-- Join view -->
+
+        <section id="join-view"
+                 class="join-view">
+
+            <form id="join"
+                  class="join-card">
+
                 <h2>Chat beitreten</h2>
 
-                <label for="nickname">Benutzername</label>
-                <input id="nickname" pattern="[A-Za-z0-9_]{3,16}" required
-                       minlength="3" maxlength="16" placeholder="Benutzername"
-                       autocomplete="nickname" autocapitalize="off">
+                <label for="nickname">
+                    Benutzername
+                </label>
 
-                <button id="join-button" class="primary" type="submit">Beitreten</button>
+                <input id="nickname"
+                       pattern="[A-Za-z0-9_]{3,16}"
+                       required
+                       minlength="3"
+                       maxlength="16"
+                       placeholder="Benutzername"
+                       autocomplete="nickname"
+                       autocapitalize="off">
+
+                <button id="join-button"
+                        class="primary"
+                        type="submit">
+
+                    Beitreten
+
+                </button>
+
             </form>
+
         </section>
 
-        <section id="chat" class="chat" aria-label="Chat" hidden>
+
+        <!-- Chat view -->
+
+        <section id="chat"
+                 class="chat"
+                 aria-label="Chat"
+                 hidden>
+
             <aside class="people">
+
                 <details id="members" open>
-                    <summary>Online <span id="count" class="count" hidden></span></summary>
-                    <ul id="users" aria-label="Teilnehmer"></ul>
+
+                    <summary>
+                        Online
+                        <span id="count"
+                              class="count"
+                              hidden>
+                        </span>
+                    </summary>
+
+                    <ul id="users"
+                        aria-label="Teilnehmer">
+                    </ul>
+
                 </details>
+
             </aside>
 
-            <section class="conversation" aria-label="Unterhaltung">
-                <div id="log" class="log" role="log" aria-label="Nachrichten" tabindex="0">
-                    <p id="empty" class="empty">Noch keine Nachrichten</p>
+
+            <section class="conversation"
+                     aria-label="Unterhaltung">
+
+                <div id="log"
+                     class="log"
+                     role="log"
+                     aria-label="Nachrichten"
+                     tabindex="0">
+
+                    <p id="empty"
+                       class="empty">
+
+                        Noch keine Nachrichten
+
+                    </p>
+
                 </div>
 
-                <form id="send" class="composer">
-                    <input id="message" aria-label="Nachricht" placeholder="Nachricht schreiben…"
-                           autocomplete="off" enterkeyhint="send" required>
-                    <button id="send-button" class="primary" type="submit">Senden</button>
+
+                <form id="send"
+                      class="composer">
+
+                    <input id="message"
+                           aria-label="Nachricht"
+                           placeholder="Nachricht schreiben…"
+                           autocomplete="off"
+                           enterkeyhint="send"
+                           required>
+
+                    <button id="send-button"
+                            class="primary"
+                            type="submit">
+
+                        Senden
+
+                    </button>
+
                 </form>
+
             </section>
+
         </section>
+
     </main>
 
+
     <script>
+
+        // ========================================
+        // Interface components
+        // ========================================
+
         const byId = id => document.getElementById(id);
+
         const joinView = byId("join-view");
         const nickname = byId("nickname");
         const joinButton = byId("join-button");
@@ -312,48 +497,215 @@
         const connection = byId("connection");
         const connectionLabel = byId("connection-label");
 
+
+        // ========================================
+        // Application configuration
+        // ========================================
+
+        const REQUEST_TIMEOUT = 10000;
+        const INITIAL_RETRY_DELAY = 1000;
+        const MAX_RETRY_DELAY = 8000;
+
         let session = null;
         let currentName = "";
 
-        byId("members").open = !window.matchMedia("(max-width: 680px)").matches;
+        byId("members").open =
+            !window.matchMedia("(max-width: 680px)").matches;
 
-        const endpoint = (path, id) => path + "?id=" + encodeURIComponent(id);
 
-        async function request(url, data) {
-            const options = data === undefined ? {} : { method: "POST", body: data };
-            const response = await fetch(url, options);
-            const text = await response.text();
+        // ========================================
+        // HTTP error
+        // ========================================
 
-            if (!response.ok) {
-                throw new Error(text || "HTTP " + response.status);
+        class HttpError extends Error {
+
+            constructor(status, text) {
+
+                super(text || "HTTP " + status);
+
+                this.name = "HttpError";
+                this.status = status;
             }
-
-            return text;
         }
 
+
+        // ========================================
+        // HTTP communication
+        // ========================================
+
+        async function request(
+            path,
+            {
+                method = "GET",
+                body,
+                id = null
+            } = {}
+        ) {
+
+            const headers = {};
+
+            if (id !== null) {
+
+                headers["Authorization"] =
+                    "Bearer " + id;
+            }
+
+            if (body !== undefined) {
+
+                headers["Content-Type"] =
+                    "text/plain; charset=UTF-8";
+            }
+
+            const controller = new AbortController();
+
+            const timeout = setTimeout(
+                () => controller.abort(),
+                REQUEST_TIMEOUT
+            );
+
+            try {
+
+                const response = await fetch(path, {
+
+                    method,
+                    headers,
+                    body,
+
+                    cache: "no-store",
+
+                    signal: controller.signal
+                });
+
+                const text = await response.text();
+
+                if (!response.ok) {
+
+                    const type =
+                        response.headers.get("Content-Type") || "";
+
+                    throw new HttpError(
+                        response.status,
+                        type.startsWith("text/plain")
+                            ? text
+                            : "HTTP " + response.status
+                    );
+                }
+
+                return text;
+
+            } finally {
+
+                clearTimeout(timeout);
+            }
+        }
+
+
+        // ========================================
+        // Network recovery
+        // ========================================
+
+        const sleep = ms =>
+            new Promise(resolve => setTimeout(resolve, ms));
+
+
+        function isTemporaryError(error) {
+
+            if (error instanceof HttpError) {
+
+                return [408, 409, 429].includes(error.status)
+                    || error.status >= 500;
+            }
+
+            return error instanceof TypeError
+                || error.name === "AbortError";
+        }
+
+
+        function isSessionEnded(error) {
+
+            return [401, 403, 410].includes(error.status);
+        }
+
+
+        // ========================================
+        // Session management
+        // ========================================
+
         function setSession(id, name = "") {
+
             session = id;
             currentName = name;
+
             joinView.hidden = Boolean(id);
             chat.hidden = !id;
             leaveButton.hidden = !id;
-            connection.dataset.online = String(Boolean(id));
-            connectionLabel.textContent = id ? "Verbunden · " + name : "Getrennt";
+
+            sendButton.disabled = !id;
+
+            setConnectionState(Boolean(id));
         }
 
+
+        function setConnectionState(online) {
+
+            connection.dataset.online = String(online);
+
+            connectionLabel.textContent = !session
+
+                ? "Getrennt"
+
+                : online
+
+                    ? "Verbunden · " + currentName
+
+                    : "Verbindung wird wiederhergestellt …";
+        }
+
+
+        // ========================================
+        // System notifications
+        // ========================================
+
         function showNotice(text = "", isError = false) {
+
             statusLine.textContent = text;
+
             statusLine.hidden = !text;
+
             statusLine.dataset.error = String(isError);
         }
 
+
+        function endSession() {
+
+            setSession(null);
+
+            showNotice(
+                "Sitzung beendet. Bitte erneut beitreten.",
+                true
+            );
+        }
+
+
+        // ========================================
+        // Online users
+        // ========================================
+
         function showUsers(line) {
-            const names = line.slice(6).split(", ").filter(Boolean);
+
+            const names = line
+                .slice(6)
+                .split(", ")
+                .filter(Boolean);
+
             const rows = names.map(name => {
+
                 const row = document.createElement("li");
+
                 row.textContent = name;
 
                 if (name === currentName) {
+
                     row.classList.add("self");
                 }
 
@@ -361,13 +713,23 @@
             });
 
             users.replaceChildren(...rows);
+
             count.textContent = String(names.length);
+
             count.hidden = false;
         }
 
+
+        // ========================================
+        // Message rendering
+        // ========================================
+
         function showLine(line) {
+
             if (line.startsWith("USERS ")) {
+
                 showUsers(line);
+
                 return;
             }
 
@@ -376,146 +738,381 @@
             }
 
             empty.hidden = true;
-            const parts = /^\[(\d{2}:\d{2})\] ([A-Za-z0-9_]{3,16}): (.*)$/s.exec(line);
+
+            const parts =
+                /^\[(\d{2}:\d{2})\] ([A-Za-z0-9_]{3,16}): (.*)$/s
+                    .exec(line);
 
             if (!parts) {
+
                 const row = document.createElement("p");
+
                 row.className = "event";
                 row.textContent = line;
+
                 log.append(row);
+
                 return;
             }
 
             const [, when, author, text] = parts;
-            const bubble = document.createElement("article");
-            bubble.className = author === currentName ? "bubble own" : "bubble";
 
-            const meta = document.createElement("div");
+            const bubble =
+                document.createElement("article");
+
+            bubble.className = author === currentName
+
+                ? "bubble own"
+
+                : "bubble";
+
+            const meta =
+                document.createElement("div");
+
             meta.className = "meta";
 
-            const name = document.createElement("strong");
+            const name =
+                document.createElement("strong");
+
             name.textContent = author;
 
-            const time = document.createElement("time");
+            const time =
+                document.createElement("time");
+
             time.dateTime = when;
             time.textContent = when;
 
             meta.append(name, time);
 
-            const body = document.createElement("p");
+            const body =
+                document.createElement("p");
+
             body.textContent = text;
 
             bubble.append(meta, body);
+
             log.append(bubble);
         }
 
+
+        // ========================================
+        // Render message batch
+        // ========================================
+
         function showBatch(text) {
-            const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 72;
+
+            const atBottom =
+                log.scrollHeight
+                - log.scrollTop
+                - log.clientHeight < 72;
+
             text.split("\n").forEach(showLine);
 
             if (atBottom) {
+
                 log.scrollTop = log.scrollHeight;
             }
         }
 
-        async function poll(id) {
-            try {
-                while (session === id) {
-                    const text = await request(endpoint("/messages", id));
 
-                    if (session === id) {
-                        showBatch(text);
+        // ========================================
+        // Long polling with Exponential Backoff
+        // ========================================
+
+        async function poll(id) {
+
+            let retryDelay = INITIAL_RETRY_DELAY;
+
+            while (session === id) {
+
+                try {
+
+                    const text = await request(
+                        "/messages",
+                        { id }
+                    );
+
+                    if (session !== id) {
+                        return;
                     }
-                }
-            } catch (error) {
-                if (session === id) {
-                    navigator.sendBeacon(endpoint("/leave", id));
-                    setSession(null);
-                    showNotice(error.message, true);
+
+                    showBatch(text);
+
+                    setConnectionState(true);
+
+                    retryDelay = INITIAL_RETRY_DELAY;
+
+                } catch (error) {
+
+                    if (session !== id) {
+                        return;
+                    }
+
+                    if (isSessionEnded(error)) {
+
+                        endSession();
+
+                        return;
+                    }
+
+                    if (!isTemporaryError(error)) {
+
+                        setSession(null);
+
+                        showNotice(
+                            error.message,
+                            true
+                        );
+
+                        return;
+                    }
+
+                    setConnectionState(false);
+
+                    await sleep(retryDelay);
+
+                    retryDelay = Math.min(
+                        retryDelay * 2,
+                        MAX_RETRY_DELAY
+                    );
                 }
             }
         }
 
-        byId("join").addEventListener("submit", async event => {
-            event.preventDefault();
 
-            const name = nickname.value.trim();
-            joinButton.disabled = true;
-            showNotice();
+        // ========================================
+        // Join chat
+        // ========================================
 
-            try {
-                const id = await request("/join", name);
-                log.replaceChildren(empty);
-                empty.hidden = false;
-                users.replaceChildren();
-                count.hidden = true;
-                message.value = "";
-                setSession(id, name);
-                message.focus();
-                poll(id);
-            } catch (error) {
-                showNotice(error.message, true);
-            } finally {
-                joinButton.disabled = false;
-            }
-        });
+        byId("join").addEventListener(
+            "submit",
+            async event => {
 
-        byId("send").addEventListener("submit", async event => {
-            event.preventDefault();
+                event.preventDefault();
 
-            const id = session;
-            const text = message.value;
+                if (joinButton.disabled || session !== null) {
 
-            if (!id || !text.trim() || sendButton.disabled) {
-                return;
-            }
+                    return;
+                }
 
-            sendButton.disabled = true;
-            showNotice();
+                const name = nickname.value.trim();
 
-            try {
-                await request(endpoint("/send", id), text);
+                joinButton.disabled = true;
 
-                if (session === id && message.value === text) {
+                showNotice();
+
+                try {
+
+                    const id = await request(
+                        "/join",
+                        {
+                            method: "POST",
+                            body: name
+                        }
+                    );
+
+                    log.replaceChildren(empty);
+
+                    empty.hidden = false;
+
+                    users.replaceChildren();
+
+                    count.hidden = true;
+
                     message.value = "";
+
+                    setSession(id, name);
+
+                    message.focus();
+
+                    poll(id);
+
+                } catch (error) {
+
+                    showNotice(
+                        error.message,
+                        true
+                    );
+
+                } finally {
+
+                    joinButton.disabled = false;
                 }
-            } catch (error) {
-                if (session === id) {
-                    showNotice(error.message, true);
+            }
+        );
+
+
+        // ========================================
+        // Send message
+        // ========================================
+
+        byId("send").addEventListener(
+            "submit",
+            async event => {
+
+                event.preventDefault();
+
+                const id = session;
+
+                const text = message.value;
+
+                if (!id
+                    || !text.trim()
+                    || sendButton.disabled) {
+
+                    return;
                 }
-            } finally {
-                sendButton.disabled = false;
+
+                sendButton.disabled = true;
+
+                showNotice();
+
+                try {
+
+                    await request(
+                        "/send",
+                        {
+                            method: "POST",
+                            body: text,
+                            id
+                        }
+                    );
+
+                    if (session === id
+                        && message.value === text) {
+
+                        message.value = "";
+                    }
+
+                } catch (error) {
+
+                    if (session !== id) {
+
+                        return;
+                    }
+
+                    if (isSessionEnded(error)) {
+
+                        endSession();
+
+                    } else if (error.status === 429) {
+
+                        showNotice(
+                            "Zu viele Nachrichten. Bitte kurz warten.",
+                            true
+                        );
+
+                    } else if (isTemporaryError(error)) {
+
+                        showNotice(
+                            "Versand nicht bestätigt. Zustellung unklar.",
+                            true
+                        );
+
+                    } else {
+
+                        showNotice(
+                            error.message,
+                            true
+                        );
+                    }
+
+                } finally {
+
+                    if (session === id) {
+
+                        sendButton.disabled = false;
+                    }
+                }
             }
-        });
+        );
 
-        leaveButton.addEventListener("click", async () => {
-            const id = session;
 
-            if (id === null) {
-                return;
+        // ========================================
+        // Leave chat
+        // ========================================
+
+        leaveButton.addEventListener(
+            "click",
+            async () => {
+
+                const id = session;
+
+                if (id === null || leaveButton.disabled) {
+
+                    return;
+                }
+
+                leaveButton.disabled = true;
+
+                joinButton.disabled = true;
+
+                try {
+
+                    await request(
+                        "/leave",
+                        {
+                            method: "POST",
+                            id
+                        }
+                    );
+
+                    if (session === id) {
+
+                        setSession(null);
+                    }
+
+                    showNotice(
+                        "Du hast den Chat verlassen."
+                    );
+
+                } catch (error) {
+
+                    if (session === id) {
+
+                        showNotice(
+                            error.message,
+                            true
+                        );
+                    }
+
+                } finally {
+
+                    leaveButton.disabled = false;
+
+                    joinButton.disabled = false;
+                }
             }
+        );
 
-            leaveButton.disabled = true;
-            joinButton.disabled = true;
 
-            try {
-                await request(endpoint("/leave", id), "");
-                setSession(null);
-                showNotice("Du hast den Chat verlassen.");
-            } catch (error) {
-                showNotice(error.message, true);
-            } finally {
-                leaveButton.disabled = false;
-                joinButton.disabled = false;
-            }
-        });
+        // ========================================
+        // Close session when leaving the page
+        // ========================================
 
         window.addEventListener("pagehide", () => {
-            if (session !== null) {
-                navigator.sendBeacon(endpoint("/leave", session));
+
+            const id = session;
+
+            if (id !== null) {
+
+                fetch("/leave", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Authorization": "Bearer " + id
+                    },
+
+                    keepalive: true
+
+                }).catch(() => {});
+
                 setSession(null);
             }
         });
+
     </script>
+
 </body>
 </html>
